@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Cebolludos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #f8f9fa;
+            color: #333;
+        }
+        
+        .admin-header {
+            background: #28a745;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .admin-header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .admin-header .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .admin-container {
+            display: flex;
+            min-height: calc(100vh - 70px);
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            padding: 2rem 0;
+        }
+        
+        .sidebar-menu {
+            list-style: none;
+        }
+        
+        .sidebar-menu li {
+            margin-bottom: 0.5rem;
+        }
+        
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 2rem;
+            color: #6c757d;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            background: #f8f9fa;
+            color: #28a745;
+            border-left-color: #28a745;
+        }
+        
+        .sidebar-menu i {
+            width: 20px;
+            text-align: center;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+        }
+        
+        .dashboard-header {
+            margin-bottom: 2rem;
+        }
+        
+        .dashboard-header h2 {
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+        }
+        
+        .dashboard-header p {
+            color: #6c757d;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #28a745;
+        }
+        
+        .stat-card h3 {
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        
+        .stat-card .stat-icon {
+            float: right;
+            font-size: 2rem;
+            color: #28a745;
+            opacity: 0.3;
+        }
+        
+        .quick-actions {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        /* Stock Alerts Panel (rediseño) */
+        .stock-alerts {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            border: 1px solid #eef2f7;
+            margin-top: 1.5rem;
+        }
+        .stock-alerts .header {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;
+        }
+        .stock-alerts .title {
+            display: flex; align-items: center; gap: .6rem; color: #1f2937; font-weight: 600;
+        }
+        .stock-alerts .subtitle { color: #6b7280; font-size: .9rem; }
+        .stock-alerts .chips { display: flex; gap: .5rem; }
+        .chip { background: #f3f4f6; color: #374151; border-radius: 999px; padding: .25rem .6rem; font-size: .8rem; font-weight: 600; }
+        .chip.low { background: #fdecea; color: #b02a37; }
+        .chip.medium { background: #fff7e6; color: #b35c00; }
+        .chip.good { background: #e8f5e9; color: #1b5e20; }
+        .alert-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+        .alert-card { border: 1px solid #eef2f7; border-radius: 12px; padding: 1rem; background: linear-gradient(180deg, #ffffff 0%, #fcfcfd 100%); }
+        .alert-card h4 { margin-bottom: .5rem; font-size: 1rem; display: flex; align-items: center; gap: .5rem; color: #111827; }
+        .alert-list { list-style: none; max-height: 260px; overflow: auto; }
+        .alert-item { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: .55rem .25rem; border-bottom: 1px dashed #eef2f7; }
+        .alert-item:last-child { border-bottom: none; }
+        .badge { display: inline-block; padding: .2rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 700; letter-spacing: .2px; }
+        .badge-low { background: #fdecea; color: #b02a37; }
+        .badge-medium { background: #fff7e6; color: #b35c00; }
+        .badge-good { background: #e8f5e9; color: #1b5e20; }
+        
+        .quick-actions h3 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+        }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            color: #495057;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .action-btn:hover {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+        
+        .content-section {
+            display: none;
+        }
+        
+        .content-section.active {
+            display: block;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .add-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .add-btn:hover {
+            background: #218838;
+        }
+        
+        .products-table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .table-header {
+            background: #f8f9fa;
+            padding: 1rem;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .table-row {
+            display: grid;
+            grid-template-columns: 50px 1fr 1fr 100px 100px 120px;
+            gap: 1rem;
+            padding: 1rem;
+            border-bottom: 1px solid #e9ecef;
+            align-items: center;
+        }
+        
+        .table-row:last-child {
+            border-bottom: none;
+        }
+        
+        .table-row:hover {
+            background: #f8f9fa;
+        }
+        
+        .product-image {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            object-fit: cover;
+        }
+        
+        .action-buttons-small {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-edit, .btn-delete {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .btn-edit {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .stock-low {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        .stock-ok {
+            color: #28a745;
+        }
+        .stock-medium {
+            color: #ffc107;
+            font-weight: 600;
+        }
+        /* Status Badges (Pedidos) */
+        .status-badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px; border:1px solid transparent; background:#f1f3f5; color:#495057; }
+        .status-dot { width:8px; height:8px; border-radius:50%; background: currentColor; }
+        .status-pendiente { background:#fff7e6; color:#b35c00; border-color:#ffe8b3; }
+        .status-preparacion { background:#e7f5ff; color:#0b7285; border-color:#c5e5ff; }
+        .status-entregado { background:#e6fcf5; color:#0f7a4f; border-color:#b3f0dc; }
+        .status-cancelado { background:#fff1f2; color:#c92a2a; border-color:#ffc9c9; }
+        
+        @media (max-width: 768px) {
+            .admin-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                order: 2;
+            }
+            
+            .main-content {
+                order: 1;
+            }
+            
+            .table-row {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+            
+            .table-row > div {
+                padding: 0.5rem 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="admin-header">
+        <h1><i class="fas fa-store"></i> Cebolludos - Panel de Administración</h1>
+        <div class="user-info">
+            <span>Bienvenido, <strong id="adminUsername">Admin</strong></span>
+            <button class="logout-btn" onclick="logout()" title="Cerrar sesión">
+                <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+            </button>
+        </div>
+    </header>
+    
+    <div class="admin-container">
+        <nav class="sidebar">
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active" onclick="showSection('dashboard', event)">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="#" onclick="showSection('products', event)">
+                    <i class="fas fa-box"></i> Productos
+                </a></li>
+                <li><a href="#" onclick="showSection('categories', event)">
+                    <i class="fas fa-tags"></i> Categorías
+                </a></li>
+                <li><a href="#" onclick="showSection('orders', event)">
+                    <i class="fas fa-shopping-cart"></i> Pedidos
+                </a></li>
+                <li><a href="#" onclick="showSection('settings', event)">
+                    <i class="fas fa-cog"></i> Configuración
+                </a></li>
+            </ul>
+        </nav>
+        
+        <main class="main-content">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="content-section active">
+                <div class="dashboard-header">
+                    <h2>Dashboard</h2>
+                    <p>Resumen general del negocio</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <h3>Total Productos</h3>
+                        <div class="stat-value" id="totalProducts">8</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <h3>Pedidos (realizados)</h3>
+                        <div class="stat-value" id="ordersCount">0</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <h3>Stock Bajo</h3>
+                        <div class="stat-value" id="lowStock">2</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <h3>Ventas realizadas</h3>
+                        <div class="stat-value" id="salesTotal">$0</div>
+                    </div>
+                </div>
+
+                <div class="stock-alerts">
+                    <div class="header">
+                        <div>
+                            <div class="title"><i class="fas fa-bell"></i> Alertas de Stock</div>
+                            <div class="subtitle">Monitorea productos con stock bajo y destacados por buen stock</div>
+                        </div>
+                        <div class="chips">
+                            <span class="chip low">Bajo: <span id="lowCountChip">0</span></span>
+                            <span class="chip medium">Medio: <span id="mediumCountChip">0</span></span>
+                            <span class="chip good">Bueno: <span id="goodCountChip">0</span></span>
+                        </div>
+                    </div>
+                    <div id="stockAlertsPanel">
+                        <div class="alert-groups">
+                            <div class="alert-card" id="lowStockGroup">
+                                <h4><i class="fas fa-exclamation-triangle" style="color:#dc3545"></i> Stock Bajo (≤ 20)</h4>
+                                <ul class="alert-list" id="lowStockList"></ul>
+                            </div>
+                            <div class="alert-card" id="mediumStockGroup">
+                                <h4><i class="fas fa-exclamation-circle" style="color:#b35c00"></i> Stock Medio (21 – 40)</h4>
+                                <ul class="alert-list" id="mediumStockList"></ul>
+                            </div>
+                            <div class="alert-card" id="goodStockGroup">
+                                <h4><i class="fas fa-check-circle" style="color:#28a745"></i> Stock Bueno (≥ 41)</h4>
+                                <ul class="alert-list" id="goodStockList"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <h3>Acciones Rápidas</h3>
+                    <div class="action-buttons">
+                        <a href="#" class="action-btn" onclick="showSection('products', event)">
+                            <i class="fas fa-plus"></i>
+                            Agregar Producto
+                        </a>
+                        <a href="#" class="action-btn" onclick="showSection('orders', event)">
+                            <i class="fas fa-eye"></i>
+                            Ver Pedidos
+                        </a>
+                        <a href="#" class="action-btn" onclick="showSection('categories', event)">
+                            <i class="fas fa-tags"></i>
+                            Gestionar Categorías
+                        </a>
+                        <a href="#" class="action-btn" onclick="showSection('settings', event)">
+                            <i class="fas fa-cog"></i>
+                            Configuración
+                        </a>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Products Section -->
+            <section id="products" class="content-section">
+                <div class="section-header">
+                    <h2>Gestión de Productos</h2>
+                    <div style="display:flex; gap:.5rem; align-items:center;">
+                        <input id="productsSearch" type="search" placeholder="Buscar productos..." style="padding:8px;border:1px solid #ddd;border-radius:6px;min-width:220px;">
+                        <select id="productsSort" style="padding:8px;border:1px solid #ddd;border-radius:6px;">
+                            <option value="id_asc">ID (1 → 9)</option>
+                            <option value="id_desc">ID (9 → 1)</option>
+                        </select>
+                        <button class="add-btn" onclick="openProductModal()">
+                            <i class="fas fa-plus"></i> Agregar Producto
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="products-table">
+                    <div class="table-header">
+                        <div class="table-row">
+                            <div>Imagen</div>
+                            <div>Nombre</div>
+                            <div>Categoría</div>
+                            <div>Precio</div>
+                            <div>Stock</div>
+                            <div>Acciones</div>
+                        </div>
+                    </div>
+                    <div id="productsTableBody">
+                        <!-- Los productos se cargarán dinámicamente -->
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Categories Section -->
+            <section id="categories" class="content-section">
+                <div class="section-header">
+                    <h2>Gestión de Categorías</h2>
+                    <div style="display:flex; gap:.5rem; align-items:center;">
+                        <input id="categoriesSearch" type="search" placeholder="Buscar categorías..." style="padding:8px;border:1px solid #ddd;border-radius:6px;min-width:220px;">
+                        <select id="categoriesSort" style="padding:8px;border:1px solid #ddd;border-radius:6px;">
+                            <option value="id_asc">ID (1 → 9)</option>
+                            <option value="id_desc">ID (9 → 1)</option>
+                        </select>
+                        <button class="add-btn" onclick="openCategoryModal()">
+                            <i class="fas fa-plus"></i> Agregar Categoría
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="products-table">
+                    <div class="table-header">
+                        <div class="table-row">
+                            <div>ID</div>
+                            <div>Nombre</div>
+                            <div>Icono</div>
+                            <div>Productos</div>
+                            <div>Acciones</div>
+                        </div>
+                    </div>
+                    <div id="categoriesTableBody">
+                        <!-- Las categorías se cargarán dinámicamente -->
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Orders Section -->
+            <section id="orders" class="content-section">
+                <div class="section-header">
+                    <h2>Gestión de Pedidos</h2>
+                    <div style="display:flex; gap:.5rem; align-items:center;">
+                        <input id="ordersSearch" type="search" placeholder="Buscar por cliente o número..." style="padding:8px;border:1px solid #ddd;border-radius:6px;min-width:260px;">
+                        <select id="ordersStatusFilter" style="padding:8px;border:1px solid #ddd;border-radius:6px;">
+                            <option value="">Todos los estados</option>
+                        </select>
+                        <select id="ordersSort" style="padding:8px;border:1px solid #ddd;border-radius:6px;">
+                            <option value="id_asc">ID (1 → 9)</option>
+                            <option value="id_desc">ID (9 → 1)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="products-table">
+                    <div class="table-header">
+                        <div class="table-row">
+                            <div>ID</div>
+                            <div>Cliente</div>
+                            <div>Total</div>
+                            <div>Estado</div>
+                            <div>Fecha</div>
+                            <div>Acciones</div>
+                        </div>
+                    </div>
+                    <div id="ordersTableBody">
+                        <!-- Los pedidos se cargarán dinámicamente -->
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Settings Section -->
+            <section id="settings" class="content-section">
+                <div class="section-header">
+                    <h2>Configuración del Sistema</h2>
+                </div>
+                
+                <div class="quick-actions">
+                    <h3>Configuración General</h3>
+                    <div class="action-buttons">
+                        <a href="#" class="action-btn" onclick="openSettingsModal('business')">
+                            <i class="fas fa-store"></i>
+                            Información del Negocio
+                        </a>
+                        <a href="#" class="action-btn" onclick="openSettingsModal('whatsapp')">
+                            <i class="fab fa-whatsapp"></i>
+                            Configurar WhatsApp
+                        </a>
+                        <a href="#" class="action-btn" onclick="openSettingsModal('backup')">
+                            <i class="fas fa-download"></i>
+                            Respaldar Datos
+                        </a>
+                        <a href="#" class="action-btn" onclick="openSettingsModal('users')">
+                            <i class="fas fa-users"></i>
+                            Gestionar Usuarios
+                        </a>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="../assets/js/app.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>

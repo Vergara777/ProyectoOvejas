@@ -1,0 +1,51 @@
+<svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="appleGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#FF0000;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8B0000;stop-opacity:1" />
+    </radialGradient>
+    <radialGradient id="appleHighlight" cx="30%" cy="30%" r="30%">
+      <stop offset="0%" style="stop-color:#FFB6C1;stop-opacity:0.8" />
+      <stop offset="100%" style="stop-color:#FFB6C1;stop-opacity:0" />
+    </radialGradient>
+  </defs>
+  
+  <!-- Fondo -->
+  <rect width="200" height="200" fill="#f8f9fa"/>
+  
+  <!-- Manzana 1 -->
+  <g transform="translate(40, 40)">
+    <circle cx="40" cy="50" r="30" fill="url(#appleGradient)" stroke="#8B0000" stroke-width="2"/>
+    <circle cx="32" cy="42" r="12" fill="url(#appleHighlight)"/>
+    <!-- Tallo -->
+    <path d="M40,20 Q45,10 50,5 Q55,10 60,20" stroke="#228B22" stroke-width="3" fill="none"/>
+    <ellipse cx="50" cy="5" rx="6" ry="3" fill="#228B22"/>
+    <!-- Hoja -->
+    <ellipse cx="55" cy="15" rx="8" ry="4" fill="#32CD32" transform="rotate(45 55 15)"/>
+  </g>
+  
+  <!-- Manzana 2 -->
+  <g transform="translate(120, 60)">
+    <circle cx="35" cy="45" r="25" fill="url(#appleGradient)" stroke="#8B0000" stroke-width="2"/>
+    <circle cx="28" cy="37" r="10" fill="url(#appleHighlight)"/>
+    <!-- Tallo -->
+    <path d="M35,15 Q40,5 45,0 Q50,5 55,15" stroke="#228B22" stroke-width="3" fill="none"/>
+    <ellipse cx="45" cy="0" rx="5" ry="2.5" fill="#228B22"/>
+    <!-- Hoja -->
+    <ellipse cx="50" cy="10" rx="7" ry="3.5" fill="#32CD32" transform="rotate(-30 50 10)"/>
+  </g>
+  
+  <!-- Manzana 3 -->
+  <g transform="translate(80, 120)">
+    <circle cx="30" cy="40" r="20" fill="url(#appleGradient)" stroke="#8B0000" stroke-width="2"/>
+    <circle cx="24" cy="32" r="8" fill="url(#appleHighlight)"/>
+    <!-- Tallo -->
+    <path d="M30,10 Q35,0 40,-5 Q45,0 50,10" stroke="#228B22" stroke-width="3" fill="none"/>
+    <ellipse cx="40" cy="-5" rx="4" ry="2" fill="#228B22"/>
+    <!-- Hoja -->
+    <ellipse cx="45" cy="5" rx="6" ry="3" fill="#32CD32" transform="rotate(60 45 5)"/>
+  </g>
+  
+  <!-- Texto -->
+  <text x="100" y="190" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#333">Manzanas</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bananaGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FFA500;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Fondo -->
+  <rect width="200" height="200" fill="#f8f9fa"/>
+  
+  <!-- Plátanos -->
+  <g transform="translate(50, 30)">
+    <!-- Plátano 1 -->
+    <path d="M20,140 Q30,120 40,100 Q50,80 60,60 Q70,40 80,20 Q90,10 100,15 Q110,20 120,30 Q130,40 140,50 Q150,60 160,70 Q170,80 180,90 Q190,100 200,110 L200,140 Q190,150 180,160 Q170,170 160,180 Q150,190 140,200 L120,200 Q110,190 100,180 Q90,170 80,160 Q70,150 60,140 Z" fill="url(#bananaGradient)" stroke="#FF8C00" stroke-width="2"/>
+    
+    <!-- Plátano 2 -->
+    <path d="M30,130 Q40,110 50,90 Q60,70 70,50 Q80,30 90,20 Q100,15 110,25 Q120,35 130,45 Q140,55 150,65 Q160,75 170,85 Q180,95 190,105 L190,135 Q180,145 170,155 Q160,165 150,175 Q140,185 130,195 L110,195 Q100,185 90,175 Q80,165 70,155 Q60,145 50,135 Z" fill="url(#bananaGradient)" stroke="#FF8C00" stroke-width="2"/>
+    
+    <!-- Plátano 3 -->
+    <path d="M40,120 Q50,100 60,80 Q70,60 80,40 Q90,25 100,20 Q110,25 120,35 Q130,45 140,55 Q150,65 160,75 Q170,85 180,95 L180,125 Q170,135 160,145 Q150,155 140,165 Q130,175 120,185 L100,185 Q90,175 80,165 Q70,155 60,145 Z" fill="url(#bananaGradient)" stroke="#FF8C00" stroke-width="2"/>
+  </g>
+  
+  <!-- Texto -->
+  <text x="100" y="190" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#333">Plátanos</text>
+</svg>

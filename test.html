@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test - Cebolludos</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 15px; margin: 5px; background: #28a745; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #218838; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test de Funcionalidad - Cebolludos</h1>
+    
+    <div class="test-section">
+        <h3>1. Verificar Carga de JavaScript</h3>
+        <div id="jsStatus">Verificando...</div>
+    </div>
+    
+    <div class="test-section">
+        <h3>2. Test de Funciones del Carrito</h3>
+        <button onclick="testAddToCart()">Test Agregar al Carrito</button>
+        <button onclick="testCartFunctions()">Test Funciones del Carrito</button>
+        <div id="cartTestResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>3. Test de Productos</h3>
+        <div id="productsTest"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>4. Test de Imágenes</h3>
+        <div id="imagesTest"></div>
+    </div>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        // Test de carga de JavaScript
+        function testJavaScriptLoad() {
+            const statusDiv = document.getElementById('jsStatus');
+            if (typeof addToCart === 'function' && typeof products !== 'undefined') {
+                statusDiv.innerHTML = '<span style="color: green;">✅ JavaScript cargado correctamente</span>';
+                statusDiv.parentElement.className = 'test-section success';
+            } else {
+                statusDiv.innerHTML = '<span style="color: red;">❌ Error: JavaScript no cargado correctamente</span>';
+                statusDiv.parentElement.className = 'test-section error';
+            }
+        }
+        
+        // Test de agregar al carrito
+        function testAddToCart() {
+            const resultDiv = document.getElementById('cartTestResult');
+            try {
+                if (products && products.length > 0) {
+                    addToCart(products[0].id, 1);
+                    resultDiv.innerHTML = '<span style="color: green;">✅ Test de agregar al carrito exitoso</span>';
+                    resultDiv.parentElement.className = 'test-section success';
+                } else {
+                    resultDiv.innerHTML = '<span style="color: red;">❌ No hay productos disponibles</span>';
+                    resultDiv.parentElement.className = 'test-section error';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<span style="color: red;">❌ Error: ${error.message}</span>`;
+                resultDiv.parentElement.className = 'test-section error';
+            }
+        }
+        
+        // Test de funciones del carrito
+        function testCartFunctions() {
+            const resultDiv = document.getElementById('cartTestResult');
+            try {
+                // Verificar que las funciones existen
+                const functions = ['updateCartCount', 'updateCartDisplay', 'toggleCart'];
+                const missingFunctions = functions.filter(fn => typeof window[fn] !== 'function');
+                
+                if (missingFunctions.length === 0) {
+                    resultDiv.innerHTML = '<span style="color: green;">✅ Todas las funciones del carrito están disponibles</span>';
+                    resultDiv.parentElement.className = 'test-section success';
+                } else {
+                    resultDiv.innerHTML = `<span style="color: red;">❌ Funciones faltantes: ${missingFunctions.join(', ')}</span>`;
+                    resultDiv.parentElement.className = 'test-section error';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<span style="color: red;">❌ Error: ${error.message}</span>`;
+                resultDiv.parentElement.className = 'test-section error';
+            }
+        }
+        
+        // Test de productos
+        function testProducts() {
+            const productsDiv = document.getElementById('productsTest');
+            if (products && products.length > 0) {
+                let html = '<span style="color: green;">✅ Productos cargados:</span><ul>';
+                products.forEach(product => {
+                    html += `<li>${product.name} - $${product.price.toLocaleString()}</li>`;
+                });
+                html += '</ul>';
+                productsDiv.innerHTML = html;
+                productsDiv.parentElement.className = 'test-section success';
+            } else {
+                productsDiv.innerHTML = '<span style="color: red;">❌ No se encontraron productos</span>';
+                productsDiv.parentElement.className = 'test-section error';
+            }
+        }
+        
+        // Test de imágenes
+        function testImages() {
+            const imagesDiv = document.getElementById('imagesTest');
+            const testImages = [
+                'assets/images/hero-vegetables.svg',
+                'assets/images/bananas.svg',
+                'assets/images/tomatoes.svg',
+                'assets/images/placeholder.svg'
+            ];
+            
+            let html = '<span style="color: green;">✅ Verificando imágenes:</span><ul>';
+            testImages.forEach(imgSrc => {
+                html += `<li>${imgSrc} - <img src="${imgSrc}" style="width: 30px; height: 30px;" onerror="this.style.border='2px solid red'" onload="this.style.border='2px solid green'"></li>`;
+            });
+            html += '</ul>';
+            imagesDiv.innerHTML = html;
+            imagesDiv.parentElement.className = 'test-section success';
+        }
+        
+        // Ejecutar tests cuando la página cargue
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                testJavaScriptLoad();
+                testProducts();
+                testImages();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

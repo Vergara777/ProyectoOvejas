@@ -1,0 +1,8 @@
+{
+    "require-dev": {
+        "squizlabs/php_codesniffer": "^3.13"
+    },
+    "require": {
+        "dompdf/dompdf": "2.0"
+    }
+}
