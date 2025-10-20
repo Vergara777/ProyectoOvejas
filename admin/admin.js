@@ -17,6 +17,7 @@ async function initAdmin() {
     checkAuth();
     await Promise.all([fetchProducts(), fetchCategories(), fetchOrders()]);
     bindTableControls();
+    initThemeToggle();
     loadDashboardData();
     loadProductsTable();
     loadCategoriesTable();
@@ -401,19 +402,27 @@ function ensureAdminToastStyles() {
     const style = document.createElement('style');
     style.id = 'adminToastStyles';
     style.textContent = `
-    .admin-toasts { position: fixed; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 10050; pointer-events: none; }
-    .admin-toast { display: grid; grid-template-columns: 28px 1fr 18px; align-items: start; gap: 10px; min-width: 260px; max-width: 360px; background: #fff; color: #1f2937; border: 1px solid #eef2f7; border-left: 4px solid #9ca3af; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border-radius: 10px; padding: 12px 12px 8px 12px; animation: toast-in 220ms ease-out; pointer-events: auto; }
-    .admin-toast .icon { font-size: 18px; margin-top: 2px; }
-    .admin-toast .close { border: none; background: transparent; color: #6b7280; cursor: pointer; padding: 0; font-size: 16px; }
-    .admin-toast .title { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
-    .admin-toast .msg { font-size: 13px; color: #4b5563; }
-    .admin-toast .progress { height: 3px; background: rgba(0,0,0,0.06); border-radius: 2px; overflow: hidden; grid-column: 1 / -1; margin-top: 8px; }
+    .admin-toasts { position: fixed; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 12px; z-index: 10050; pointer-events: none; }
+    @media (max-width: 640px) { .admin-toasts { left: 12px; right: 12px; top: auto; bottom: 12px; } }
+    .admin-toast { pointer-events: auto; display: grid; grid-template-columns: 40px 1fr 24px; align-items: start; gap: 12px; min-width: 280px; max-width: 380px; backdrop-filter: saturate(160%) blur(8px); background: rgba(255,255,255,0.8); color: #0f172a; border: 1px solid rgba(15,23,42,0.06); box-shadow: 0 12px 30px rgba(2,6,23,0.12); border-radius: 14px; padding: 14px 14px 10px 14px; animation: toast-in 220ms cubic-bezier(.2,.8,.2,1); transform-origin: top right; }
+    .admin-toast.dark { background: rgba(17,24,39,0.9); color: #e5e7eb; border-color: rgba(255,255,255,0.08); }
+    .admin-toast .icon-wrap { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; color: white; }
+    .admin-toast .close { border: none; background: transparent; color: #64748b; cursor: pointer; padding: 0; font-size: 18px; line-height: 1; border-radius: 8px; }
+    .admin-toast .close:hover { color: #0f172a; }
+    .admin-toast.dark .close { color: #94a3b8; }
+    .admin-toast.dark .close:hover { color: #e5e7eb; }
+    .admin-toast .title { font-weight: 700; font-size: 14px; margin-bottom: 2px; letter-spacing: .2px; }
+    .admin-toast .msg { font-size: 13px; color: #334155; }
+    .admin-toast.dark .msg { color: #cbd5e1; }
+    .admin-toast .progress { height: 4px; background: rgba(2,6,23,0.06); border-radius: 999px; overflow: hidden; grid-column: 1 / -1; margin-top: 10px; }
+    .admin-toast.dark .progress { background: rgba(255,255,255,0.16); }
     .admin-toast .bar { height: 100%; width: 100%; transform: translateX(0); transition: transform linear; }
-    @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
-    .admin-toast.info  { border-left-color: #3b82f6; }
-    .admin-toast.success{ border-left-color: #10b981; }
-    .admin-toast.warning{ border-left-color: #f59e0b; }
-    .admin-toast.error  { border-left-color: #ef4444; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes toast-out { to { opacity: 0; transform: translateY(-6px) scale(.98); } }
+    .icon-info { background: linear-gradient(135deg, #60a5fa, #3b82f6); }
+    .icon-success { background: linear-gradient(135deg, #34d399, #10b981); }
+    .icon-warning { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+    .icon-error { background: linear-gradient(135deg, #f87171, #ef4444); }
     `;
     document.head.appendChild(style);
 }
@@ -432,17 +441,33 @@ function getAdminToastContainer() {
 function adminShowToast(message, type = 'info', options = {}) {
     ensureAdminToastStyles();
     const container = getAdminToastContainer();
-    const iconMap = { info: 'ℹ️', success: '✅', warning: '⚠️', error: '⛔' };
+    const iconMap = {
+        info: '<i class="fas fa-info"></i>',
+        success: '<i class="fas fa-check"></i>',
+        warning: '<i class="fas fa-exclamation"></i>',
+        error: '<i class="fas fa-times"></i>'
+    };
     const colorMap = { info: '#3b82f6', success: '#10b981', warning: '#f59e0b', error: '#ef4444' };
     const title = options.title || ({ info: 'Info', success: 'Éxito', warning: 'Atención', error: 'Error' }[type] || 'Aviso');
-    const duration = Math.max(1200, options.duration || 3000);
+    const duration = Math.max(1200, options.duration || 3500);
+
+    // Detectar modo oscuro
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const manualDark = (options.theme === 'dark') ||
+        document.documentElement.dataset.theme === 'dark' ||
+        document.body.dataset.theme === 'dark' ||
+        document.documentElement.classList.contains('dark') ||
+        document.body.classList.contains('dark');
+    const isDark = !!(manualDark || (options.autoTheme !== false && prefersDark));
 
     const toast = document.createElement('div');
-    toast.className = `admin-toast ${type}`;
+    toast.className = `admin-toast ${type} ${isDark ? 'dark' : ''}`;
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
     toast.innerHTML = `
-        <div class="icon" aria-hidden="true">${iconMap[type] || 'ℹ️'}</div>
+        <div class="icon-wrap ${
+            type === 'success' ? 'icon-success' : type === 'warning' ? 'icon-warning' : type === 'error' ? 'icon-error' : 'icon-info'
+        }" aria-hidden="true">${iconMap[type] || iconMap.info}</div>
         <div class="content">
             <div class="title">${title}</div>
             <div class="msg">${message}</div>
@@ -453,22 +478,35 @@ function adminShowToast(message, type = 'info', options = {}) {
     const bar = toast.querySelector('.bar');
     bar.style.background = colorMap[type] || '#3b82f6';
     // Animar barra de progreso
-    requestAnimationFrame(() => {
-        bar.style.transitionDuration = duration + 'ms';
-        bar.style.transform = 'translateX(-100%)';
-    });
+    let paused = false;
+    let startTime;
+    let rafId;
+    const animate = (ts) => {
+        if (paused) { startTime = ts - (startTime || ts); rafId = requestAnimationFrame(animate); return; }
+        if (!startTime) startTime = ts;
+        const elapsed = ts - startTime;
+        const p = Math.min(1, elapsed / duration);
+        bar.style.transform = `translateX(${-p*100}%)`;
+        if (p < 1) rafId = requestAnimationFrame(animate); else remove();
+    };
+    rafId = requestAnimationFrame(animate);
 
     const remove = () => {
         if (!toast.isConnected) return;
-        toast.style.transition = 'opacity 180ms ease';
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 200);
+        toast.style.animation = 'toast-out 180ms ease forwards';
+        setTimeout(() => toast.remove(), 190);
     };
     const closeBtn = toast.querySelector('.close');
     closeBtn.addEventListener('click', remove);
+    toast.addEventListener('mouseenter', () => { paused = true; });
+    toast.addEventListener('mouseleave', () => { paused = false; });
 
     container.appendChild(toast);
-    setTimeout(remove, duration + 80);
+    // Límite de toasts visibles
+    const maxToasts = 4;
+    while (container.children.length > maxToasts) {
+        container.firstElementChild?.remove();
+    }
 }
 
 // API de notificación usada en este archivo
@@ -738,6 +776,36 @@ function bindTableControls() {
     oSearch && oSearch.addEventListener('input', debounce(loadOrdersTable, 150));
     oSort && oSort.addEventListener('change', loadOrdersTable);
     oStatus && oStatus.addEventListener('change', loadOrdersTable);
+}
+
+// =====================
+// Tema claro/oscuro
+// =====================
+function initThemeToggle() {
+    // Cargar preferencia
+    const saved = localStorage.getItem('admin_theme') || '';
+    const isDark = saved ? (saved === 'dark') : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    applyTheme(isDark ? 'dark' : 'light', { persist: false });
+
+    const chk = document.getElementById('themeToggle');
+    if (chk) {
+        chk.checked = isDark;
+        chk.addEventListener('change', () => applyTheme(chk.checked ? 'dark' : 'light'));
+    }
+}
+
+function applyTheme(theme, opts = {}) {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+        root.dataset.theme = 'dark';
+        root.classList.add('dark');
+    } else {
+        delete root.dataset.theme;
+        root.classList.remove('dark');
+    }
+    if (opts.persist !== false) {
+        try { localStorage.setItem('admin_theme', theme); } catch {}
+    }
 }
 
 // Utilidad: debounce
