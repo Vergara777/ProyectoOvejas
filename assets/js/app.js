@@ -16,14 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const state = {
         products: [],
         cart: [],
-        categories: [
-            { id: 1, name: 'Hamburguesas', icon: 'fas fa-burger' },
-            { id: 2, name: 'Pizzas', icon: 'fas fa-pizza-slice' },
-            { id: 3, name: 'Perros Calientes', icon: 'fas fa-hotdog' },
-            { id: 4, name: 'Pollo Frito', icon: 'fas fa-drumstick-bite' },
-            { id: 5, name: 'Snacks', icon: 'fas fa-cookie-bite' },
-            { id: 6, name: 'Bebidas', icon: 'fas fa-glass-whiskey' }
-        ],
+        categories: [], // Se cargarán desde la API
         defaultProducts: [
             // Hamburguesas (cat 1)
             { id: 1, name: 'Hamburguesa Clásica', description: 'Carne 120g, queso, lechuga, tomate y salsas', price: 18000, category: 1, image: 'assets/images/placeholder.svg', stock: 25 },
@@ -68,22 +61,61 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- INITIALIZATION ---
     const API_URL = 'api/products.php';
+    const CATEGORIES_API_URL = 'api/categories.php';
     const ORDERS_API_URL = 'api/orders.php';
     const INVOICES_API_URL = 'api/invoices.php';
     const CONFIG_API_URL = 'api/config.php';
-    const init = () => {
+
+    const fetchAndRenderCategories = async () => {
+        try {
+            const res = await fetch(CATEGORIES_API_URL);
+            const json = await res.json();
+            if (json.success && Array.isArray(json.data)) {
+                state.categories = json.data
+                    .filter(cat => cat.activo) // Solo mostrar categorías activas
+                    .map(cat => ({
+                        id: Number(cat.id),
+                        name: cat.nombre,
+                        icon: cat.icono || 'fas fa-tag' // Icono por defecto
+                    }));
+                window.categories = state.categories; // Exponer para admin.js
+            }
+        } catch (e) {
+            console.warn('No se pudieron cargar las categorías desde la API.', e);
+        } finally {
+            renderCategories();
+        }
+    };
+
+    const init = async () => {
         console.log('Inicializando aplicación Cebolludos...');
+        
+        loadCartFromStorage();
+
+        // 1. Cargar datos de configuración y categorías en paralelo
+        await Promise.all([
+            fetchAndRenderCategories(),
+            fetchConfig()
+        ]);
+
+        // 2. Cargar productos desde localStorage para una renderización inicial rápida
         loadProductsFromStorage();
-        renderCategories();
+        
+        // 3. Sincronizar con la API (sin renderizar aún) para tener la lista definitiva
+        await fetchAndSyncProductsFromAPI(false);
+
+        // 4. Aplicar filtro de URL ahora que tenemos la lista de productos definitiva
+        handleURLFilter(); 
+
+        // 5. Renderizar todo una sola vez con el estado correcto
         renderProducts();
         updateCartCount();
+        updateCartDisplay();
+        
+        // 6. Configurar todos los listeners de eventos
         setupEventListeners();
-        // Configuración remota (número de WhatsApp, etc.)
-        fetchConfig();
-        // Intentar refrescar productos desde el servidor (si está disponible)
-        fetchAndSyncProductsFromAPI();
-        // Escuchar cambios cuando el admin actualice productos
         registerProductsSyncListeners();
+        
         console.log('Aplicación inicializada correctamente');
     };
 
@@ -103,6 +135,26 @@ document.addEventListener('DOMContentLoaded', () => {
         state.filteredProducts = [...state.products];
     };
 
+    const loadCartFromStorage = () => {
+        try {
+            const storedCart = localStorage.getItem('shoppingCart');
+            if (storedCart) {
+                state.cart = JSON.parse(storedCart);
+            }
+        } catch (e) {
+            console.warn('Error cargando el carrito desde localStorage', e);
+            state.cart = [];
+        }
+    };
+
+    const saveCartToStorage = () => {
+        try {
+            localStorage.setItem('shoppingCart', JSON.stringify(state.cart));
+        } catch (e) {
+            console.error('Error guardando el carrito en localStorage', e);
+        }
+    };
+
     const sanitizeProductImages = (products) => {
         return products.map(p => {
             if (!p?.image) return { ...p, image: 'assets/images/placeholder.svg' };
@@ -115,7 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Cargar productos desde API y sincronizar con storage/render
-    const fetchAndSyncProductsFromAPI = async () => {
+    const fetchAndSyncProductsFromAPI = async (shouldRender = true) => {
         try {
             const res = await fetch(API_URL, { method: 'GET' });
             const json = await res.json();
@@ -129,11 +181,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 stock: Number(p.stock ?? 0),
                 image: p.image || 'assets/images/placeholder.svg'
             })) : [];
-            // Sanitizar rutas de imagen
+            
+            // Sanitizar rutas de imagen y actualizar el estado
             state.products = sanitizeProductImages(serverProducts);
-            state.filteredProducts = [...state.products];
+            state.filteredProducts = [...state.products]; // Base para filtrar
             localStorage.setItem('products', JSON.stringify(state.products));
-            renderProducts();
+            
+            if (shouldRender) {
+                renderProducts();
+            }
             console.log('Productos sincronizados desde API. Total:', state.products.length);
         } catch (err) {
             console.warn('No se pudo cargar productos desde API, se mantienen los locales:', err.message);
@@ -141,20 +197,22 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const registerProductsSyncListeners = () => {
+        const syncAndRefilter = async () => {
+            await fetchAndSyncProductsFromAPI(false); // Obtener datos sin renderizar
+            handleURLFilter(); // Re-aplicar el filtro de la URL, que a su vez renderiza
+        };
+
         // Desde otra pestaña (admin) al cambiar localStorage
         window.addEventListener('storage', (e) => {
             if (e.key === 'products_last_updated') {
-                fetchAndSyncProductsFromAPI();
+                syncAndRefilter();
             }
         });
-        // Al volver a la pestaña o recuperar foco
+        // Al volver a la pestaña
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
-                fetchAndSyncProductsFromAPI();
+                syncAndRefilter();
             }
-        });
-        window.addEventListener('focus', () => {
-            fetchAndSyncProductsFromAPI();
         });
     };
 
@@ -176,21 +234,53 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!DOMElements.categoriesGrid) return;
         DOMElements.categoriesGrid.innerHTML = '';
         state.categories.forEach(category => {
-            const categoryCard = document.createElement('div');
-            categoryCard.className = 'category-card';
-            categoryCard.dataset.categoryId = category.id;
-            categoryCard.innerHTML = `
+            const categoryLink = document.createElement('a');
+            categoryLink.href = `?category=${category.id}`;
+            categoryLink.className = 'category-card';
+            categoryLink.dataset.categoryId = category.id;
+            categoryLink.innerHTML = `
                 <i class="${category.icon}"></i>
                 <h3>${category.name}</h3>
             `;
-            DOMElements.categoriesGrid.appendChild(categoryCard);
+            DOMElements.categoriesGrid.appendChild(categoryLink);
         });
     };
 
-    const renderProducts = () => {
+    const debounce = (func, delay) => {
+        let timeoutId;
+        return (...args) => {
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => {
+                func.apply(this, args);
+            }, delay);
+        };
+    };
+
+    const renderProducts = (searchTerm = '') => {
         if (!DOMElements.productsGrid) return;
         DOMElements.productsGrid.innerHTML = '';
+
+        if (state.filteredProducts.length === 0 && searchTerm) {
+            DOMElements.productsGrid.innerHTML = `
+                <div class="no-results-message">
+                    <i class="fas fa-search"></i>
+                    <h3>No se encontraron resultados</h3>
+                    <p>No hay productos que coincidan con "${searchTerm}".</p>
+                </div>
+            `;
+            return;
+        }
+
+        const highlightMatch = (text, term) => {
+            if (!term || !text) return text;
+            const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return text.replace(regex, '<mark class="search-highlight">$1</mark>');
+        };
+
         state.filteredProducts.forEach(product => {
+            const productName = highlightMatch(product.name, searchTerm);
+            const productDescription = highlightMatch(product.description, searchTerm);
+
             const productCard = document.createElement('div');
             productCard.className = 'product-card';
             productCard.dataset.productId = product.id;
@@ -199,8 +289,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <img src="${product.image}" alt="${product.name}" onerror="this.src='assets/images/placeholder.svg'">
                 </div>
                 <div class="product-info">
-                    <h3 class="product-name">${product.name}</h3>
-                    <p class="product-description">${product.description}</p>
+                    <h3 class="product-name" title="${product.name}">${productName}</h3>
+                    <p class="product-description">${productDescription}</p>
                     <div class="product-price">${formatCurrency(product.price)}</div>
                     ${Number(product.stock || 0) <= 0 ? '<div class="product-badge" style="color:#dc3545;font-weight:600;margin:4px 0;">Agotado</div>' : ''}
                     <button class="add-to-cart-btn" data-product-id="${product.id}" ${Number(product.stock || 0) <= 0 ? 'disabled style="opacity:0.6;cursor:not-allowed;"' : ''}>
@@ -254,18 +344,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- EVENT LISTENERS ---
     const setupEventListeners = () => {
-        // Search
-        DOMElements.searchInput?.addEventListener('keyup', e => {
-            if (e.key === 'Enter') searchProducts();
+        // Búsqueda en tiempo real con debounce
+        const debouncedSearch = debounce(searchProducts, 300);
+        DOMElements.searchInput?.addEventListener('input', debouncedSearch);
+
+        // Lógica para mostrar/ocultar la búsqueda en la barra de navegación
+        const searchContainer = document.querySelector('.nav-search-container');
+        const searchIcon = document.getElementById('searchIcon');
+        
+        searchIcon?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            searchContainer?.classList.toggle('active');
+            if (searchContainer?.classList.contains('active')) {
+                DOMElements.searchInput?.focus();
+            }
         });
-        document.querySelector('.search-btn')?.addEventListener('click', searchProducts);
+
+        document.addEventListener('click', (e) => {
+            if (searchContainer && !searchContainer.contains(e.target) && searchContainer.classList.contains('active')) {
+                searchContainer.classList.remove('active');
+            }
+        });
 
         // Category filtering
         DOMElements.categoriesGrid?.addEventListener('click', e => {
             const card = e.target.closest('.category-card');
             if (card) {
-                filterByCategory(Number(card.dataset.categoryId));
+                e.preventDefault(); // Prevenir recarga de página
+                const categoryId = Number(card.dataset.categoryId);
+                filterByCategory(categoryId);
+                scrollToProducts(); // <-- DESPLAZAMIENTO AUTOMÁTICO
             }
+        });
+
+        // Listener para el botón de cancelar selección
+        document.getElementById('allCategoriesLink')?.addEventListener('click', () => {
+            filterByCategory(null); // Resetea el filtro
+            document.querySelector('.categories-section')?.scrollIntoView({ behavior: 'smooth' }); // Sube a las categorías
+        });
+
+        // Listener para botones atrás/adelante del navegador
+        window.addEventListener('popstate', e => {
+            const categoryId = e.state?.categoryId || null;
+            filterByCategory(categoryId, true); // true para no modificar el historial
         });
 
         // Product actions (Modal and Add to Cart)
@@ -350,20 +471,57 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Product and Category Logic
-    const filterByCategory = categoryId => {
-        state.filteredProducts = categoryId === 0 
-            ? [...state.products]
-            : state.products.filter(p => p.category === categoryId);
+    const handleURLFilter = () => {
+        const params = new URLSearchParams(window.location.search);
+        const categoryId = params.get('category');
+        if (categoryId) {
+            filterByCategory(Number(categoryId), true); // true para no modificar el historial
+        }
+    };
+
+    const filterByCategory = (categoryId, fromHistory = false) => {
+        const categoryIdNum = categoryId ? Number(categoryId) : 0;
+
+        // Actualizar URL solo si la acción es del usuario (no del historial)
+        if (!fromHistory) {
+            const url = categoryIdNum ? `?category=${categoryIdNum}` : window.location.pathname;
+            history.pushState({ categoryId: categoryIdNum }, '', url);
+        }
+
+        state.filteredProducts = categoryIdNum
+            ? state.products.filter(p => p.category === categoryIdNum)
+            : [...state.products];
+        
         renderProducts();
+
+        // Resaltar categoría activa
+        document.querySelectorAll('.category-card').forEach(card => {
+            card.classList.toggle('active', Number(card.dataset.categoryId) === categoryIdNum);
+        });
+        
+        // Controlar visibilidad del botón "Ver Todas"
+        const allCategoriesLink = document.getElementById('allCategoriesLink');
+        if (allCategoriesLink) {
+            allCategoriesLink.style.display = categoryIdNum ? 'inline-block' : 'none';
+        }
     };
 
     const searchProducts = () => {
-        const searchTerm = DOMElements.searchInput.value.toLowerCase();
+        const searchTerm = DOMElements.searchInput.value.trim();
+
+        // Si se borra la búsqueda, volver al filtro de categoría actual (si existe)
+        if (!searchTerm) {
+            handleURLFilter();
+            return; // No hacer scroll si se limpia la búsqueda
+        }
+
+        const lowerCaseSearchTerm = searchTerm.toLowerCase();
         state.filteredProducts = state.products.filter(p => 
-            p.name.toLowerCase().includes(searchTerm) ||
-            p.description.toLowerCase().includes(searchTerm)
+            p.name.toLowerCase().includes(lowerCaseSearchTerm) ||
+            p.description.toLowerCase().includes(lowerCaseSearchTerm)
         );
-        renderProducts();
+        renderProducts(searchTerm); // Pasar término para resaltado
+        scrollToProducts(); // Scroll hacia los resultados
     };
 
     // Exponer búsqueda globalmente (usada por onclick en index.html)
@@ -377,37 +535,55 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Validar disponibilidad
         const stock = Number(product.stock || 0);
+        const existingItem = state.cart.find(item => item.id === productId);
+        const currentQuantityInCart = existingItem ? Number(existingItem.quantity) : 0;
+        const requestedQuantity = Number(quantity);
+
         if (stock <= 0) {
-            showNotification('Este producto está agotado en este momento', 'warning', { title: 'No disponible' });
+            showNotification('Este producto está agotado.', 'error', { title: 'No disponible' });
             return;
         }
 
-        const existingItem = state.cart.find(item => item.id === productId);
+        if (stock < requestedQuantity + currentQuantityInCart) {
+            showNotification(`No puedes agregar más. Solo quedan ${stock} unidades disponibles.`, 'warning', { title: 'Stock insuficiente' });
+            return;
+        }
+
         if (existingItem) {
-            existingItem.quantity += quantity;
+            existingItem.quantity += requestedQuantity;
             if (specialInstructions) existingItem.specialInstructions = specialInstructions;
         } else {
-            state.cart.push({ ...product, quantity, specialInstructions });
+            state.cart.push({ ...product, quantity: requestedQuantity, specialInstructions });
         }
 
         updateCartCount();
         updateCartDisplay();
+        saveCartToStorage();
         showNotification('Producto agregado al pedido exitosamente', 'success');
     };
 
     const updateCartItemQuantity = (index, change) => {
         const item = state.cart[index];
         if (!item) return;
+
+        const product = state.products.find(p => p.id === item.id);
+        const stock = product ? Number(product.stock || 0) : 0;
         
-        const newQuantity = item.quantity + change;
+        const newQuantity = Number(item.quantity) + Number(change);
+
+        if (change > 0 && newQuantity > stock) {
+            showNotification(`No puedes agregar más. Solo quedan ${stock} unidades disponibles.`, 'warning', { title: 'Stock insuficiente' });
+            return; // No permitir aumentar la cantidad
+        }
+
         if (newQuantity <= 0) {
             removeFromCart(index);
         } else {
             item.quantity = newQuantity;
             updateCartCount();
             updateCartDisplay();
+            saveCartToStorage();
         }
     };
 
@@ -415,6 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
         state.cart.splice(index, 1);
         updateCartCount();
         updateCartDisplay();
+        saveCartToStorage();
         showNotification('Producto removido del pedido', 'warning');
     };
 
@@ -462,8 +639,17 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const updateModalQuantity = change => {
         const quantityInput = document.getElementById('productQuantity');
-        if (!quantityInput) return;
-        let newValue = parseInt(quantityInput.value) + change;
+        if (!quantityInput || !state.currentProduct) return;
+
+        const stock = Number(state.currentProduct.stock || 0);
+        const currentQuantity = parseInt(quantityInput.value);
+        let newValue = currentQuantity + change;
+
+        if (change > 0 && newValue > stock) {
+            showNotification(`No puedes agregar más. Solo quedan ${stock} unidades disponibles.`, 'warning', { title: 'Stock insuficiente' });
+            return; // No permitir que el valor del input exceda el stock
+        }
+
         if (newValue < 1) newValue = 1;
         quantityInput.value = newValue;
     };
@@ -591,6 +777,7 @@ document.addEventListener('DOMContentLoaded', () => {
             state.cart = [];
             updateCartCount();
             updateCartDisplay();
+            saveCartToStorage(); // Guardar el carrito vacío
             closeCheckoutModal();
             showNotification('¡Pedido registrado y enviado por WhatsApp!', 'success');
             // Avisar al admin para refrescar (si está abierto)

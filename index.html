@@ -20,6 +20,11 @@
                     <a href="#inicio" class="nav-link">Inicio</a>
                     <a href="#productos" class="nav-link">Productos</a>
                     <a href="#contacto" class="nav-link">Contacto</a>
+                    <div class="nav-separator"></div>
+                    <div class="nav-search-container">
+                        <i class="fas fa-search" id="searchIcon"></i>
+                        <input type="text" id="searchInput" class="nav-search-input" placeholder="Buscar...">
+                    </div>
                     <div class="cart-icon" onclick="toggleCart()">
                         <i class="fas fa-shopping-cart"></i>
                         <span class="cart-count" id="cartCount">0</span>
@@ -50,17 +55,7 @@
         </div>
     </section>
 
-    <!-- Search Section -->
-    <section class="search-section">
-        <div class="container">
-            <div class="search-box">
-                <input type="text" id="searchInput" placeholder="Buscar productos..." class="search-input">
-                <button class="search-btn" onclick="searchProducts()" title="Buscar productos">
-                    <i class="fas fa-search"></i>
-                </button>
-            </div>
-        </div>
-    </section>
+
 
     <!-- Categories Section -->
     <section class="categories-section">
@@ -75,7 +70,10 @@
     <!-- Products Section -->
     <section id="productos" class="products-section">
         <div class="container">
-            <h2 class="section-title">Nuestros Productos</h2>
+            <div class="section-header">
+                <h2 class="section-title">Nuestros Productos</h2>
+                <button class="btn-view-all" id="allCategoriesLink">Cancelar Selección</button>
+            </div>
             <div class="products-grid" id="productsGrid">
                 <!-- Products will be loaded here -->
             </div>

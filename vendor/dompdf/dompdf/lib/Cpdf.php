@@ -3425,7 +3425,7 @@ EOT;
                             $width = floatval($dtmp['WX']);
 
                             if ($c >= 0) {
-                                if (!ctype_xdigit($n) || $c != hexdec($n)) {
+                                if ($n !== null && (!ctype_xdigit((string)$n) || $c != hexdec((string)$n))) {
                                     $data['codeToName'][$c] = $n;
                                 }
                                 $data['C'][$c] = $width;
@@ -3478,7 +3478,7 @@ EOT;
                                     $cidtogid[$c * 2 + 1] = chr($glyph & 0xFF);
                                 }
 
-                                if (!ctype_xdigit($n) || $c != hexdec($n)) {
+                                if (!ctype_xdigit((string)$n) || $c != hexdec((string)$n)) {
                                     $data['codeToName'][$c] = $n;
                                 }
                                 $data['C'][$c] = $width;
@@ -4772,7 +4772,7 @@ EOT;
         if (isset($font['FontHeightOffset'])) {
             // For CourierNew from Windows this needs to be -646 to match the
             // Adobe native Courier font.
-            //
+            // 
             // For FreeMono from GNU this needs to be -337 to match the
             // Courier font.
             //
