@@ -28,7 +28,9 @@ Sistema de pedidos en línea para la tienda local "Cebolludos" en Ovejas, Sucre.
 ## 🛠️ Tecnologías Utilizadas
 
 - **Frontend**: HTML5, CSS3, JavaScript (Vanilla)
+- **Backend**: PHP (APIs REST), MySQL
 - **Diseño**: CSS Grid, Flexbox, Responsive Design
+- **Generación de PDF**: Dompdf
 - **Iconos**: Font Awesome 6.0
 - **Fuentes**: Google Fonts (Poppins)
 - **Comunicación**: WhatsApp Web API (wa.me)
@@ -37,15 +39,28 @@ Sistema de pedidos en línea para la tienda local "Cebolludos" en Ovejas, Sucre.
 
 ```
 ProyectoOvejas/
-├── index.html                 # Página principal
+├── index.html                 # Página principal del cliente
+├── admin/                     # Panel administrativo (login, dashboard)
+├── api/                       # Endpoints de la API (productos, categorías, pedidos, facturas, config)
+│   ├── categories.php
+│   ├── config.php
+│   ├── invoices.php
+│   ├── orders.php
+│   └── products.php
 ├── assets/
 │   ├── css/
 │   │   └── style.css         # Estilos principales
 │   ├── js/
-│   │   └── app.js           # Lógica de la aplicación
-│   └── images/              # Imágenes del proyecto
-├── README.md                # Documentación
-└── .git/                   # Control de versiones
+│   │   └── app.js           # Lógica de la aplicación del cliente
+│   └── images/              # Imágenes de productos y UI
+├── config/                    # Archivos de configuración (ej. database.php)
+├── database/                  # Scripts SQL y de base de datos
+├── invoices/                  # Facturas PDF generadas
+├── vendor/                    # Dependencias de Composer (ej. dompdf)
+├── composer.json              # Gestión de dependencias PHP
+├── package-lock.json          # Bloqueo de dependencias npm (si aplica)
+├── README.md                  # Documentación del proyecto
+└── .git/                      # Control de versiones
 ```
 
 ## 🚀 Instalación y Uso
@@ -238,8 +253,8 @@ CREATE TABLE detalle_pedido (
 - [ ] **Reportes y estadísticas** de ventas
 
 ### Mejoras Técnicas
-- [ ] **Backend en PHP** con API REST
-- [ ] **Base de datos MySQL** para persistencia
+- [x] **Backend en PHP** con API REST
+- [x] **Base de datos MySQL** para persistencia
 - [ ] **Autenticación JWT** para seguridad
 - [ ] **Caché y optimización** de rendimiento
 - [ ] **Logs y monitoreo** del sistema

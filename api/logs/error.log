@@ -7,3 +7,4 @@
 [2025-08-23 23:11:11] API productos error Context: {"error":"SQLSTATE[42S22]: Column not found: 1054 Unknown column 'p.imagen_url' in 'field list'"}
 [2025-08-23 23:11:26] API productos error Context: {"error":"SQLSTATE[42S22]: Column not found: 1054 Unknown column 'p.imagen_url' in 'field list'"}
 [2025-08-23 23:39:46] API productos error Context: {"error":"SQLSTATE[42S22]: Column not found: 1054 Unknown column 'p.imagen_url' in 'field list'"}
+[2025-10-25 20:42:28] categories.php: Call to a member function query() on false
