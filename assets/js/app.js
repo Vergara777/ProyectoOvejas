@@ -531,7 +531,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const addToCart = (productId, quantity = 1, specialInstructions = '') => {
         const product = state.products.find(p => p.id === productId);
         if (!product) {
-            console.error('Producto no encontrado con ID:', productId);
+            console.error('Este producto no existe:', productId);
             return;
         }
 
@@ -592,7 +592,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateCartCount();
         updateCartDisplay();
         saveCartToStorage();
-        showNotification('Producto removido del pedido', 'warning');
+        showNotification('Producto removido del pedido', 'warning', { title: 'Carrito' });
     };
 
     const updateCartCount = () => {
